@@ -1,0 +1,4 @@
+{
+  "ignore": ["database.json", "database_backup.json"],
+  "verbose": true
+}

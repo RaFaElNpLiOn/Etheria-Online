@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Etheria Online V33</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <style>
+        :root { --bg-principal: #eef2f7; --cor-grama: #5ba85f; --cor-botao: #4a90e2; }
+        body { background-color: #000; margin: 0; display: flex; flex-direction: column; height: 100vh; font-family: 'Segoe UI', sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+        #game-container { flex: 1; background-color: #222; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+        canvas { background: #222; box-shadow: 0 4px 15px rgba(0,0,0,0.6); border-radius: 4px; cursor: crosshair; max-width: 100%; max-height: 100%; object-fit: contain; }
+        #console-container { height: 150px; display: flex; flex-direction: column; padding: 5px; background: #fff; border-top: 2px solid #ccc; z-index: 10; }
+        #log-chat { flex-grow: 1; overflow-y: auto; margin-bottom: 5px; border: 1px solid #ddd; padding: 5px; background: #f9f9f9; font-family: monospace; font-size: 12px; }
+        #input-area { display: flex; gap: 5px; }
+        input { flex-grow: 1; padding: 8px; border: 1px solid #ccc; outline: none; font-size: 16px; }
+        button { padding: 8px 15px; background: var(--cor-botao); color: white; border: none; cursor: pointer; }
+        
+        #coords { position: absolute; top: 10px; right: 10px; color: white; background: rgba(0,0,0,0.5); padding: 5px; border-radius: 4px; pointer-events: none; z-index: 20;}
+        #target-info { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 5px 15px; border-radius: 20px; display: none; border: 2px solid gold; font-weight: bold; z-index: 20;}
+        #pvp-warning { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); color: red; font-size: 24px; font-weight: bold; text-shadow: 2px 2px 0px black; display: none; pointer-events: none; animation: blink 2s infinite; z-index: 20;}
+        
+        /* --- HUD PRINCIPAL (NOVIDADE) --- */
+        #hud-main {
+            position: absolute; top: 10px; left: 10px; z-index: 50;
+            display: flex; gap: 10px; color: white; font-weight: bold; text-shadow: 1px 1px 2px black;
+        }
+        .hud-bar { width: 150px; height: 25px; background: #333; border: 2px solid #fff; position: relative; border-radius: 5px; }
+        .hud-fill { height: 100%; width: 100%; transition: width 0.2s; }
+        .hud-text { position: absolute; top: 0; left: 0; width: 100%; text-align: center; line-height: 25px; font-size: 14px; }
+        .hud-item { background: rgba(0,0,0,0.6); padding: 5px 10px; border-radius: 5px; border: 1px solid #aaa; display: flex; align-items: center; gap: 5px; }
+        .key-hint { background: #fff; color: black; border-radius: 3px; padding: 0 4px; font-size: 10px; margin-right: 5px; }
+
+        /* MANUAL E LOGIN (Mantidos) */
+        #help-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; max-height: 80vh; overflow-y: auto; background: rgba(20, 20, 30, 0.95); border: 3px solid #4a90e2; border-radius: 10px; color: white; padding: 20px; display: none; z-index: 5000; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        .close-help { float: right; cursor: pointer; font-size: 20px; color: red; }
+        #login-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #1a0b2e 0%, #2b1d3d 100%); z-index: 9999; display: flex; justify-content: center; align-items: center; flex-direction: column; color: white; }
+        .title-logo { font-size: 40px; color: #ffcc00; margin-bottom: 20px; font-family: serif; text-shadow: 0 0 10px red; }
+        .login-box { background: rgba(0,0,0,0.6); padding: 20px; border-radius: 15px; border: 2px solid #ffcc00; text-align: center; }
+        .login-input { display: block; margin: 10px 0; padding: 10px; width: 200px; font-size: 16px; }
+        .btn-log { background: #00aa00; color: white; border: none; padding: 12px 20px; cursor: pointer; margin: 5px; font-size: 16px; border-radius: 5px;}
+        .btn-cad { background: #444; color: white; border: none; padding: 12px 20px; cursor: pointer; margin: 5px; font-size: 16px; border-radius: 5px;}
+        #login-msg { color: #ff5555; margin-top: 10px; }
+        #btn-fullscreen { position: absolute; top: 10px; right: 80px; background: rgba(255,255,255,0.2); border: 1px solid white; color: white; width: 35px; height: 35px; border-radius: 5px; cursor: pointer; z-index: 1000; display: flex; justify-content: center; align-items: center; font-size: 20px; }
+
+        /* CONTROLES MOBILE */
+        #mobile-controls { display: none; position: absolute; bottom: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 100%; height: 150px; pointer-events: none; z-index: 2147483647; }
+        .d-pad { position: absolute; bottom: 10px; left: 20px; width: 120px; height: 120px; pointer-events: auto; }
+        .d-btn { position: absolute; width: 40px; height: 40px; background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 10px; text-align: center; line-height: 40px; color: white; font-weight: bold; backdrop-filter: blur(4px); box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        .d-btn:active { background: rgba(255, 255, 255, 0.5); }
+        .btn-up { top: 0; left: 40px; } .btn-down { bottom: 0; left: 40px; } .btn-left { top: 40px; left: 0; } .btn-right { top: 40px; right: 0; }
+        .action-pad { position: absolute; bottom: 10px; right: 20px; width: 140px; height: 140px; pointer-events: auto; }
+        .act-btn { position: absolute; width: 50px; height: 50px; border-radius: 50%; color: white; font-weight: bold; border: 2px solid white; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+        .act-btn:active { transform: scale(0.9); }
+        .btn-atk { bottom: 0; right: 0; width: 70px; height: 70px; background: rgba(200, 50, 50, 0.5); font-size: 24px; border: 3px solid white;}
+        .btn-q { top: 0; left: 0; background: rgba(50, 50, 200, 0.5); } .btn-e { top: 0; right: 0; background: rgba(200, 150, 50, 0.5); }
+        
+        @media (max-width: 768px) { #mobile-controls { display: block; } #console-container { height: 100px; } #hud-main { flex-direction: column; gap: 5px; } }
+    </style>
+</head>
+<body>
+
+    <div id="hud-main" style="display:none;">
+        <div class="hud-bar">
+            <div id="hud-hp-bar" class="hud-fill" style="background:#d32f2f;"></div>
+            <div id="hud-hp-text" class="hud-text">HP 100/100</div>
+        </div>
+        <div class="hud-bar">
+            <div id="hud-mp-bar" class="hud-fill" style="background:#1976d2;"></div>
+            <div id="hud-mp-text" class="hud-text">MP 50/50</div>
+        </div>
+        <div class="hud-item" style="color:pink;">
+            <span class="key-hint">1</span> <span id="hud-pot-hp">0</span> Poções
+        </div>
+        <div class="hud-item" style="color:cyan;">
+            <span class="key-hint">2</span> <span id="hud-pot-mp">0</span> Elixires
+        </div>
+    </div>
+
+    <div id="help-modal">
+        <span class="close-help" onclick="fecharAjuda()">X</span>
+        <h2>📖 Manual V33</h2>
+        <p><b>[1]</b> Usar Poção de Vida | <b>[2]</b> Usar Elixir de Mana</p>
+        <p><b>Drops:</b> Monstros deixam itens no chão. Ande por cima para pegar.</p>
+        <p><b>WASD</b> Mover | <b>SPACE</b> Atacar | <b>Q/E</b> Skills</p>
+    </div>
+
+    <div id="login-screen">
+        <div class="title-logo">ETHERIA ONLINE</div>
+        <div class="login-box">
+            <input id="user-input" class="login-input" placeholder="Usuário" autocomplete="off">
+            <input id="pass-input" class="login-input" type="password" placeholder="Senha">
+            <br>
+            <button class="btn-log" onclick="tentarFullScreen(); fazerLogin()">ENTRAR</button>
+            <button class="btn-cad" onclick="tentarFullScreen(); fazerCadastro()">CRIAR</button>
+            <div id="login-msg"></div>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <div id="btn-fullscreen" onclick="tentarFullScreen()">⛶</div>
+        <canvas id="gameCanvas" width="1000" height="600"></canvas>
+        <div id="coords">Pos: 0, 0</div>
+        <div id="pvp-warning">⚔️ ZONA PVP ⚔️</div>
+        <div id="target-info">Alvo: Nenhum</div>
+        <div id="mobile-controls">
+            <div class="d-pad">
+                <div class="d-btn btn-up" ontouchstart="pressKey('w')" ontouchend="releaseKey('w')">▲</div>
+                <div class="d-btn btn-left" ontouchstart="pressKey('a')" ontouchend="releaseKey('a')">◀</div>
+                <div class="d-btn btn-right" ontouchstart="pressKey('d')" ontouchend="releaseKey('d')">▶</div>
+                <div class="d-btn btn-down" ontouchstart="pressKey('s')" ontouchend="releaseKey('s')">▼</div>
+            </div>
+            <div class="action-pad">
+                <div class="act-btn btn-q" ontouchstart="pressSkill('q')">Q</div>
+                <div class="act-btn btn-e" ontouchstart="pressSkill('e')">E</div>
+                <div class="act-btn btn-atk" ontouchstart="pressAtk(true)" ontouchend="pressAtk(false)">⚔️</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="console-container">
+        <div id="log-chat"><div>--- Use 1 e 2 para usar poções! ---</div></div>
+        <form id="input-area"><input id="msg-input" autocomplete="off" placeholder="Chat..." /><button>Env</button></form>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const canvas = document.getElementById('gameCanvas'); const ctx = canvas.getContext('2d');
+        const log = document.getElementById('log-chat'); const input = document.getElementById('msg-input');
+        const coordsDiv = document.getElementById('coords'); const targetDiv = document.getElementById('target-info');
+        const pvpDiv = document.getElementById('pvp-warning'); const form = document.getElementById('input-area');
+        
+        const loginScreen = document.getElementById('login-screen');
+        const userInput = document.getElementById('user-input'); const passInput = document.getElementById('pass-input'); const loginMsg = document.getElementById('login-msg');
+        
+        const hudMain = document.getElementById('hud-main');
+        const hudHpBar = document.getElementById('hud-hp-bar'); const hudHpText = document.getElementById('hud-hp-text');
+        const hudMpBar = document.getElementById('hud-mp-bar'); const hudMpText = document.getElementById('hud-mp-text');
+        const hudPotHp = document.getElementById('hud-pot-hp'); const hudPotMp = document.getElementById('hud-pot-mp');
+        const helpModal = document.getElementById('help-modal');
+
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        if (isMobile) { document.getElementById('mobile-controls').style.display = 'block'; document.getElementById('console-container').style.height = '100px'; }
+
+        function tentarFullScreen() {
+            if (!isMobile) return; let doc = window.document; let docEl = doc.documentElement;
+            let request = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+            if(request && !doc.fullscreenElement) { request.call(docEl); }
+        }
+        function fazerLogin() { socket.emit('tentarLogin', { user: userInput.value, pass: passInput.value }); }
+        function fazerCadastro() { socket.emit('tentarCadastro', { user: userInput.value, pass: passInput.value }); }
+        function fecharAjuda() { helpModal.style.display = 'none'; }
+
+        socket.on('loginSucesso', () => { loginScreen.style.display = 'none'; hudMain.style.display = 'flex'; });
+        socket.on('loginErro', (msg) => { loginMsg.innerText = msg; });
+        socket.on('abrirAjuda', () => { helpModal.style.display = 'block'; });
+
+        let jogadores = {}; let monstros = []; let itensNoChao = []; let meuId = ""; let meuX = 1500, meuY = 1500; let camX = 0, camY = 0; let idAlvoSeta = null;
+        let targetId = null; let chatFocado = false;
+        const teclas = { w:false, a:false, s:false, d:false, ArrowUp:false, ArrowDown:false, ArrowLeft:false, ArrowRight:false, Space:false };
+        let efeitosVisuais = []; let textosFlutuantes = []; let baloesFala = []; let ultimoEnvioAtaque = 0; 
+
+        window.pressKey = function(key) { if(!chatFocado) teclas[key] = true; }; window.releaseKey = function(key) { teclas[key] = false; };
+        window.pressAtk = function(state) { if(!chatFocado) teclas['Space'] = state; }; window.pressSkill = function(key) { if(!chatFocado) socket.emit('usarSkill', { tecla: key, targetId: targetId }); };
+
+        canvas.addEventListener('mousedown', (e) => processarClique(e.clientX, e.clientY));
+        canvas.addEventListener('touchstart', (e) => { let t = e.touches[0]; processarClique(t.clientX, t.clientY); }, {passive: false});
+
+        function processarClique(cx, cy) {
+            const rect = canvas.getBoundingClientRect(); const sx = canvas.width / rect.width; const sy = canvas.height / rect.height;
+            const mx = (cx - rect.left) * sx + camX; const my = (cy - rect.top) * sy + camY;
+            let clicou = false;
+            for (let i = monstros.length - 1; i >= 0; i--) { let m = monstros[i]; if (mx >= m.x && mx <= m.x + m.tamanho && my >= m.y && my <= m.y + m.tamanho) { targetId = m.id; clicou = true; targetDiv.style.display = "block"; targetDiv.innerText = `⚔️ Alvo: ${m.nome}`; break; } }
+            if (!clicou) { for (let id in jogadores) { let p = jogadores[id]; if (id === meuId) continue; if (mx >= p.x && mx <= p.x + 20 && my >= p.y && my <= p.y + 20) { targetId = p.id; clicou = true; targetDiv.style.display = "block"; targetDiv.innerText = `⚔️ Player: ${p.nome}`; break; } } }
+            if (!clicou) { targetId = null; targetDiv.style.display = "none"; }
+        }
+
+        form.addEventListener('submit', (e) => { e.preventDefault(); if (input.value) { socket.emit('chat message', input.value); input.value = ''; input.blur(); } });
+        socket.on('chat message', (msg) => { const i=document.createElement('div'); i.textContent=msg; i.style.marginBottom="4px"; log.appendChild(i); log.scrollTop=log.scrollHeight; });
+        input.addEventListener('focus', () => chatFocado = true); input.addEventListener('blur', () => chatFocado = false);
+        
+        document.addEventListener('keydown', (e) => {
+            if ((e.key==='t'||e.key==='T') && !chatFocado) { e.preventDefault(); input.focus(); return; }
+            if (e.key==='Escape' && chatFocado) { input.blur(); return; }
+            if (!chatFocado) {
+                if(e.code==='Space')e.preventDefault(); teclas[e.key]=true; teclas[e.code]=true;
+                if (e.key === 'q' || e.key === 'Q') socket.emit('usarSkill', { tecla: 'q', targetId: targetId });
+                if (e.key === 'e' || e.key === 'E') socket.emit('usarSkill', { tecla: 'e', targetId: targetId });
+                if (e.key === '1') socket.emit('usarItem', 'hp');
+                if (e.key === '2') socket.emit('usarItem', 'mp');
+            }
+        });
+        document.addEventListener('keyup', (e) => { teclas[e.key]=false; teclas[e.code]=false; });
+
+        socket.on('connect', () => { meuId = socket.id; });
+        socket.on('estadoDoJogo', (p) => { 
+            jogadores=p.jogadores; monstros=p.monstros; itensNoChao=p.itensNoChao;
+            if(jogadores[meuId]){ 
+                let me=jogadores[meuId]; 
+                if(Math.abs(me.x-meuX)>50)meuX=me.x; if(Math.abs(me.y-meuY)>50)meuY=me.y;
+                // ATUALIZAR HUD
+                let php = (me.hp/me.maxHp)*100; if(php<0)php=0; hudHpBar.style.width = php+'%'; hudHpText.innerText = `${Math.floor(me.hp)}/${me.maxHp}`;
+                let pmp = (me.mp/me.maxMp)*100; if(pmp<0)pmp=0; hudMpBar.style.width = pmp+'%'; hudMpText.innerText = `${Math.floor(me.mp)}/${me.maxMp}`;
+                hudPotHp.innerText = me.potesHp || 0; hudPotMp.innerText = me.potesMp || 0;
+            } 
+            if(targetId){let m=monstros.find(x=>x.id===targetId)||jogadores[targetId]; if(m)targetDiv.innerText=`⚔️ Alvo: ${m.nome} (${m.hp} HP)`; else {targetId=null; targetDiv.style.display="none";}} 
+        });
+        socket.on('atualizarSeta', (id) => { idAlvoSeta = id; });
+        socket.on('efeitoVisual', (ef) => { if(ef.tipo==='area'){efeitosVisuais.push({...ef, x:ef.origem.x, y:ef.origem.y, raioMax:ef.raio||100, raioAtual:0, vidaUtil:20});}else{efeitosVisuais.push({...ef, x:ef.origem.x+10, y:ef.origem.y+10, destX:ef.destino.x+20, destY:ef.destino.y+20, vidaUtil:30});} });
+        socket.on('danoFlutuante', (d) => { textosFlutuantes.push({ x: d.x, y: d.y - 20, valor: d.valor, critico: d.critico, cor: d.cor || (d.critico?"#FFD700":"#FFFFFF"), vida: 60, alpha: 1.0 }); });
+        socket.on('chat Balao', (d) => { baloesFala = baloesFala.filter(b => b.idJogador !== d.id); baloesFala.push({ idJogador: d.id, texto: d.texto, vida: 300 }); });
+
+        function gameLoop() {
+            let moveu = false;
+            if (!chatFocado) {
+                if (teclas['w']||teclas['W']||teclas['ArrowUp']) { meuY-=5; moveu=true; }
+                if (teclas['s']||teclas['S']||teclas['ArrowDown']) { meuY+=5; moveu=true; }
+                if (teclas['a']||teclas['A']||teclas['ArrowLeft']) { meuX-=5; moveu=true; }
+                if (teclas['d']||teclas['D']||teclas['ArrowRight']) { meuX+=5; moveu=true; }
+                if (teclas['Space']) { const now=Date.now(); if(now-ultimoEnvioAtaque>100){ socket.emit('ataqueRapido', targetId); ultimoEnvioAtaque=now; } }
+            }
+            if (moveu) socket.emit('movimento', { x: meuX, y: meuY });
+            let camTx = meuX - canvas.width/2; let camTy = meuY - canvas.height/2; camX += (camTx - camX)*0.1; camY += (camTy - camY)*0.1; coordsDiv.innerText = `Pos: ${Math.floor(meuX)}, ${Math.floor(meuY)}`;
+            let inPvp = (meuX > 2000 && meuY > 2000); pvpDiv.style.display = inPvp ? "block" : "none";
+
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = inPvp ? "#553333" : "#5ba85f"; ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.strokeStyle="rgba(0,0,0,0.1)"; ctx.lineWidth=1; let ox=-camX%100; let oy=-camY%100;
+            ctx.beginPath(); for(let x=ox; x<canvas.width; x+=100){ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);} for(let y=oy; y<canvas.height; y+=100){ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);} ctx.stroke();
+            let pvpLineX = 2000 - camX; let pvpLineY = 2000 - camY; ctx.strokeStyle = "red"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(pvpLineX, pvpLineY); ctx.lineTo(pvpLineX + 3000, pvpLineY); ctx.moveTo(pvpLineX, pvpLineY); ctx.lineTo(pvpLineX, pvpLineY + 3000); ctx.stroke();
+
+            // DESENHA ITENS NO CHÃO
+            if (itensNoChao) {
+                itensNoChao.forEach(item => {
+                    let tx = item.x - camX; let ty = item.y - camY;
+                    if(tx>-50 && tx<canvas.width+50 && ty>-50 && ty<canvas.height+50) {
+                        ctx.fillStyle = item.tipo === 'hp' ? 'pink' : 'cyan';
+                        ctx.fillRect(tx, ty, 15, 15);
+                        ctx.strokeStyle = 'white'; ctx.lineWidth=1; ctx.strokeRect(tx, ty, 15, 15);
+                    }
+                });
+            }
+
+            monstros.forEach(m => {
+                let sx=m.x-camX; let sy=m.y-camY;
+                if(sx>-100 && sx<canvas.width+100 && sy>-100 && sy<canvas.height+100) {
+                    if(m.id===targetId){ ctx.save(); ctx.beginPath(); ctx.strokeStyle="gold"; ctx.lineWidth=3; ctx.arc(sx+m.tamanho/2, sy+m.tamanho/2, m.tamanho/1.5, 0, Math.PI*2); ctx.stroke(); ctx.restore(); }
+                    ctx.fillStyle=m.cor; ctx.fillRect(sx, sy, m.tamanho, m.tamanho);
+                    let pct=m.hp/m.maxHp; ctx.fillStyle="red"; ctx.fillRect(sx, sy-10, m.tamanho, 5); ctx.fillStyle="#00e676"; ctx.fillRect(sx, sy-10, m.tamanho*pct, 5); ctx.fillStyle="black"; ctx.font="bold 10px sans-serif"; ctx.fillText(m.nome, sx, sy-12);
+                }
+            });
+
+            for(let id in jogadores){
+                let p=jogadores[id]; let rx=(id===meuId)?meuX:p.x; let ry=(id===meuId)?meuY:p.y; let sx=rx-camX; let sy=ry-camY;
+                if(p.id===targetId){ ctx.save(); ctx.beginPath(); ctx.strokeStyle="red"; ctx.lineWidth=3; ctx.strokeRect(sx-2, sy-2, 24, 24); ctx.restore(); }
+                if(p.logado){
+                    ctx.fillStyle=p.cor; ctx.strokeStyle="rgba(0,0,0,0.4)"; ctx.fillRect(sx, sy, 20, 20); ctx.strokeRect(sx, sy, 20, 20);
+                    ctx.fillStyle="#222"; ctx.font="10px sans-serif"; ctx.textAlign="center"; ctx.fillText(`Lv.${p.nivel} ${p.nome}`, sx+10, sy-5);
+                    if(p.xpParaUpar){ let px=p.xp/p.xpParaUpar; if(px>1)px=1; ctx.fillStyle="#ccc"; ctx.fillRect(sx, sy+22, 20, 3); ctx.fillStyle="#4a90e2"; ctx.fillRect(sx, sy+22, 20*px, 3); }
+                    if(p.maxMp > 0){ let pm=p.mp/p.maxMp; if(pm>1)pm=1; ctx.fillStyle="#333"; ctx.fillRect(sx, sy+26, 20, 3); ctx.fillStyle="#3333ff"; ctx.fillRect(sx, sy+26, 20*pm, 3); }
+                }
+            }
+
+            if(idAlvoSeta && jogadores[idAlvoSeta]){
+                let alvo=jogadores[idAlvoSeta]; let arx=(idAlvoSeta===meuId)?meuX:alvo.x; let ary=(idAlvoSeta===meuId)?meuY:alvo.y; let dist=Math.hypot(arx-meuX, ary-meuY);
+                if(dist<100){idAlvoSeta=null; const l=document.createElement('div'); l.textContent=`📍 Chegou!`; l.style.color="green"; log.appendChild(l);}
+                else { let ang=Math.atan2(ary-meuY, arx-meuX); let px=(meuX-camX)+10+Math.cos(ang)*50; let py=(meuY-camY)+10+Math.sin(ang)*50; ctx.save(); ctx.translate(px,py); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-10,-5); ctx.lineTo(-10,5); ctx.fillStyle="yellow"; ctx.fill(); ctx.stroke(); ctx.restore(); }
+            }
+
+            for(let i=efeitosVisuais.length-1; i>=0; i--){
+                let ef=efeitosVisuais[i]; ef.vidaUtil--; let sx=ef.x-camX; let sy=ef.y-camY; 
+                if(ef.tipo==='area'){ef.raioAtual+=(ef.raioMax/20);ctx.beginPath();ctx.arc(sx,sy,ef.raioAtual,0,Math.PI*2);ctx.fillStyle=ef.cor;ctx.globalAlpha=0.3;ctx.fill();ctx.globalAlpha=1.0;ctx.strokeStyle=ef.cor;ctx.lineWidth=2;ctx.stroke();} 
+                else { let ex=ef.destX-camX; let ey=ef.destY-camY; if(ef.tipo==='magico'){let pr=1-(ef.vidaUtil/30);let cx=sx+(ex-sx)*pr;let cy=sy+(ey-sy)*pr;ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fillStyle="cyan";ctx.fill();ctx.shadowBlur=10;ctx.shadowColor="blue";}else{ctx.strokeStyle="white";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ex-10,ey-10);ctx.lineTo(ex+10,ey+10);ctx.stroke();ctx.shadowBlur=0;}}
+                ctx.shadowBlur=0; if(ef.vidaUtil<=0)efeitosVisuais.splice(i,1);
+            }
+
+            for (let i = textosFlutuantes.length - 1; i >= 0; i--) {
+                let t = textosFlutuantes[i]; t.vida--; t.y -= 1; t.alpha -= 0.015; let tx = t.x - camX; let ty = t.y - camY;
+                ctx.save(); ctx.globalAlpha = Math.max(0, t.alpha); ctx.fillStyle = t.cor; ctx.strokeStyle = "black"; ctx.lineWidth = 2; 
+                if (t.critico) ctx.font = "bold 24px Arial"; else ctx.font = "bold 16px Arial"; ctx.strokeText(t.valor, tx, ty); ctx.fillText(t.valor, tx, ty); ctx.restore();
+                if (t.vida <= 0) textosFlutuantes.splice(i, 1);
+            }
+
+            for (let i = baloesFala.length - 1; i >= 0; i--) {
+                let b = baloesFala[i]; b.vida--; let p = jogadores[b.idJogador];
+                if (p && p.logado) {
+                    let rx = (b.idJogador === meuId) ? meuX : p.x; let ry = (b.idJogador === meuId) ? meuY : p.y;
+                    let tx = rx - camX + 10; let ty = ry - camY - 20;
+                    ctx.font = "14px Arial"; let larguraTexto = ctx.measureText(b.texto).width; let padding = 10; let larguraBox = larguraTexto + (padding * 2); let alturaBox = 30;
+                    ctx.fillStyle = "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 1; ctx.fillRect(tx - larguraBox/2, ty - alturaBox, larguraBox, alturaBox); ctx.strokeRect(tx - larguraBox/2, ty - alturaBox, larguraBox, alturaBox); ctx.beginPath(); ctx.moveTo(tx - 5, ty); ctx.lineTo(tx + 5, ty); ctx.lineTo(tx, ty + 5); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = "black"; ctx.textAlign = "center"; ctx.fillText(b.texto, tx, ty - 10);
+                }
+                if (b.vida <= 0) baloesFala.splice(i, 1);
+            }
+            requestAnimationFrame(gameLoop);
+        }
+        gameLoop();
+    </script>
+</body>
+</html>

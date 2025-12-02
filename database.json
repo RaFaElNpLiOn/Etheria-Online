@@ -1,0 +1,43 @@
+{
+  "rafael": {
+    "senha": "1234",
+    "classe": "mago",
+    "nivel": 9,
+    "xp": 175,
+    "xpParaUpar": 2553,
+    "hp": 250,
+    "mp": 280,
+    "x": 1365,
+    "y": 1090,
+    "maxHp": 250,
+    "maxMp": 280,
+    "potesHp": 4,
+    "potesMp": 0
+  },
+  "naiara": {
+    "senha": "3",
+    "classe": "mago",
+    "nivel": 7,
+    "xp": 100,
+    "xpParaUpar": 1135,
+    "hp": 210,
+    "mp": 260,
+    "x": 2610,
+    "y": 1730,
+    "maxHp": 210,
+    "maxMp": 260
+  },
+  "mineiro": {
+    "senha": "boquete69",
+    "classe": "aventureiro",
+    "nivel": 7,
+    "xp": 75,
+    "xpParaUpar": 1135,
+    "hp": 220,
+    "mp": 110,
+    "x": 2685,
+    "y": 2250,
+    "maxHp": 220,
+    "maxMp": 110
+  }
+}
